@@ -1,0 +1,32 @@
+--- a/src/openjarvis/cli/chat_cmd.py
++++ b/src/openjarvis/cli/chat_cmd.py
+@@ -448,6 +448,12 @@
+             if not user_input:
+                 continue
+ 
++        from openjarvis.jarvis_routing.personal import guidance, handle
++        personal_reply = handle(user_input)
++        if personal_reply is not None:
++            console.print(personal_reply, markup=False, highlight=False)
++            continue
++
+         # Handle slash commands
+         cmd = user_input.lower()
+         if cmd in ("/quit", "/exit", "/q"):
+@@ -478,6 +484,7 @@
+                 "  /quit, /exit  — end session\n"
+                 "  /clear        — clear conversation\n"
+                 "  /model        — show model info\n"
++                "  /personal     — local project notes, tasks and preferences\n"
+                 "  /runtime      — Ollama context + GPU offload for this session\n"
+                 "  /history      — show conversation\n"
+                 "  /help         — this message"
+@@ -546,7 +553,7 @@
+             logger.debug("Optional local routing unavailable", exc_info=True)
+ 
+         from openjarvis.tools.conversation import CONVERSATION_CONTEXT
+-        hint = "\n".join(filter(None, (CONVERSATION_CONTEXT, guide or hint)))
++        hint = "\n".join(filter(None, (CONVERSATION_CONTEXT, guide or hint, guidance())))
+ 
+         # Generate response even when optional memory context is unavailable.
+         try:

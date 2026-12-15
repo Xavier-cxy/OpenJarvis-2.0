@@ -1,0 +1,54 @@
+{
+  "base_sha256": "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794",
+  "trainable_parameters": 240582912,
+  "training_examples": [
+    "Open my daily briefing.",
+    "Show the garden project.",
+    "Read the light sensor.",
+    "Open the spatial workspace.",
+    "Label the mint plants.",
+    "Show the next lesson."
+  ],
+  "losses": [
+    0.48036810755729675,
+    0.3166937530040741,
+    1.1942352056503296,
+    0.49515533447265625,
+    4.553530216217041,
+    0.7326156497001648
+  ],
+  "before": {
+    "exact": 2,
+    "samples": [
+      {
+        "expected": "Open the garden briefing.",
+        "decoded": "Open the garden briefing."
+      },
+      {
+        "expected": "Show the next project.",
+        "decoded": "show the next project."
+      },
+      {
+        "expected": "Read the garden sensor.",
+        "decoded": "Rhyde de Gardene Sans Sors"
+      }
+    ]
+  },
+  "after": {
+    "exact": 2,
+    "samples": [
+      {
+        "expected": "Open the garden briefing.",
+        "decoded": "Open the garden briefing."
+      },
+      {
+        "expected": "Show the next project.",
+        "decoded": "show the next project."
+      },
+      {
+        "expected": "Read the garden sensor.",
+        "decoded": "Rhyde de Gardene Sans Sors"
+      }
+    ]
+  }
+}

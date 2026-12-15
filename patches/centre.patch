@@ -1,0 +1,39 @@
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -2,6 +2,7 @@
+ import { Routes, Route } from 'react-router';
+ import { Layout } from './components/Layout';
+ import { ChatPage } from './pages/ChatPage';
++import { CommandCentre } from "./pages/CommandCentre";
+ import { DashboardPage } from './pages/DashboardPage';
+ import { SettingsPage } from './pages/SettingsPage';
+ import { GetStartedPage } from './pages/GetStartedPage';
+@@ -194,6 +195,7 @@
+       <Routes>
+         <Route element={<Layout />}>
+           <Route index element={<ChatPage />} />
++          <Route path="centre" element={<CommandCentre />} />
+           <Route path="dashboard" element={<DashboardPage />} />
+           <Route path="settings" element={<SettingsPage />} />
+           <Route path="get-started" element={<GetStartedPage />} />
+--- a/frontend/src/components/Sidebar/Sidebar.tsx
++++ b/frontend/src/components/Sidebar/Sidebar.tsx
+@@ -54,6 +54,7 @@
+ 
+   const navItems = [
+     { path: '/', icon: MessageSquare, label: 'Chat' },
++    { path: '/centre', icon: Cpu, label: 'Command centre' },
+     { path: '/dashboard', icon: BarChart3, label: 'Dashboard' },
+     { path: '/data-sources', icon: Database, label: 'Data Sources' },
+     { path: '/agents', icon: Bot, label: 'Agents' },
+--- a/src/openjarvis/server/app.py
++++ b/src/openjarvis/server/app.py
+@@ -474,6 +474,8 @@
+                 except Exception:
+                     pass
+ 
++    from openjarvis.jarvis_routing.centre import router as centre_router
++    app.include_router(centre_router)
+     app.include_router(router)
+     app.include_router(dashboard_router)
+     app.include_router(comparison_router)

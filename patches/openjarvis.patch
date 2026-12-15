@@ -1,0 +1,139 @@
+--- a/src/openjarvis/tools/make3d.py
++++ b/src/openjarvis/tools/make3d.py
+@@ -21,7 +21,7 @@
+ from openjarvis.core.types import ToolResult
+ from openjarvis.tools._stubs import BaseTool, ToolSpec
+ 
+-_SHAPES = ("box", "sphere", "cylinder", "cone")
++_SHAPES = ("box", "sphere", "cylinder", "cone", "pyramid", "wedge", "torus")
+ _MAX_PARTS = 60
+ Vec = Tuple[float, float, float]
+ 
+@@ -39,6 +39,18 @@
+             V.append(p)
+             N.append(n)
+         T.extend([(i, i + 1, i + 2), (i, i + 2, i + 3)])
++
++    def face(*points):
++        a, b, c = points[:3]
++        u = tuple(y - x for x, y in zip(a, b))
++        w = tuple(y - x for x, y in zip(a, c))
++        normal = tuple(u[i - 2] * w[i - 1] - u[i - 1] * w[i - 2] for i in range(3))
++        length = math.hypot(*normal)
++        normal = tuple(x / length for x in normal)
++        offset = len(V)
++        V.extend(points)
++        N.extend([normal] * len(points))
++        T.extend((offset, offset + i, offset + i + 1) for i in range(1, len(points) - 1))
+ 
+     if shape == "box":
+         h = 0.5
+@@ -48,6 +60,38 @@
+         quad((-h, -h, -h), (-h, -h, h), (-h, h, h), (-h, h, -h), (-1, 0, 0))
+         quad((-h, h, h), (h, h, h), (h, h, -h), (-h, h, -h), (0, 1, 0))
+         quad((-h, -h, -h), (h, -h, -h), (h, -h, h), (-h, -h, h), (0, -1, 0))
++    elif shape in ("pyramid", "wedge"):
++        a, b = (-0.5, -0.5, 0.5), (0.5, -0.5, 0.5)
++        c, d = (0.5, -0.5, -0.5), (-0.5, -0.5, -0.5)
++        face(d, c, b, a)
++        if shape == "pyramid":
++            top = (0, 0.5, 0)
++            for start, end in ((a, b), (b, c), (c, d), (d, a)):
++                face(start, end, top)
++        else:
++            left, right = (-0.5, 0.5, -0.5), (0.5, 0.5, -0.5)
++            face(a, b, right, left)
++            face(b, c, right)
++            face(c, d, left, right)
++            face(d, a, left)
++    elif shape == "torus":
++        segments, sides = 32, 12
++        for i in range(segments):
++            angle = math.tau * i / segments
++            ca, sa = math.cos(angle), math.sin(angle)
++            for j in range(sides):
++                turn = math.tau * j / sides
++                ct, st = math.cos(turn), math.sin(turn)
++                radius = 0.35 + 0.15 * ct
++                V.append((radius * ca, 0.5 * st, radius * sa))
++                normal = (ct * ca / 0.15, st / 0.5, ct * sa / 0.15)
++                length = math.hypot(*normal)
++                N.append(tuple(value / length for value in normal))
++                a = i * sides + j
++                b = ((i + 1) % segments) * sides + j
++                c = ((i + 1) % segments) * sides + (j + 1) % sides
++                d = i * sides + (j + 1) % sides
++                T.extend([(a, d, b), (d, c, b)])
+     elif shape == "sphere":
+         lat, lon = 14, 24
+         for i in range(lat + 1):
+@@ -61,7 +105,10 @@
+             for j in range(lon):
+                 a = i * (lon + 1) + j
+                 b = a + lon + 1
+-                T.extend([(a, b, a + 1), (a + 1, b, b + 1)])
++                if i > 0:
++                    T.append((a, a + 1, b))
++                if i < lat - 1:
++                    T.append((a + 1, b + 1, b))
+     else:  # cylinder / cone
+         seg = 28
+         top_r = 0.5 if shape == "cylinder" else 0.0
+@@ -76,7 +123,9 @@
+             V.append((top_r * c, 0.5, top_r * s)); N.append(n)
+         for j in range(seg):
+             a = j * 2
+-            T.extend([(a, a + 2, a + 1), (a + 1, a + 2, a + 3)])
++            T.append((a, a + 1, a + 2))
++            if shape == "cylinder":
++                T.append((a + 1, a + 3, a + 2))
+         for y, ny in ((-0.5, -1.0), (0.5, 1.0)):
+             if y > 0 and shape == "cone":
+                 continue
+@@ -87,7 +136,7 @@
+                 r = 0.5 if y < 0 else top_r
+                 V.append((r * math.cos(ph), y, r * math.sin(ph))); N.append((0, ny, 0))
+             for j in range(seg):
+-                if ny < 0:
++                if ny > 0:
+                     T.append((c0, c0 + 2 + j, c0 + 1 + j))
+                 else:
+                     T.append((c0, c0 + 1 + j, c0 + 2 + j))
+@@ -133,6 +182,8 @@
+ 
+ 
+ def build_glb(parts: List[Dict[str, Any]]) -> bytes:
++    if not parts or any(not isinstance(part, dict) for part in parts):
++        raise ValueError("parts must contain one or more objects")
+     baked = []
+     for p in parts:
+         shape = str(p.get("shape", "box"))
+@@ -149,7 +200,7 @@
+             V2.append((r[0] + pos[0], r[1] + pos[1], r[2] + pos[2]))
+         N2 = []
+         for n in N:
+-            r = _apply(rot, n)
++            r = _apply(rot, tuple(component / scale for component, scale in zip(n, size)))
+             ln = math.sqrt(sum(c * c for c in r)) or 1.0
+             N2.append((r[0] / ln, r[1] / ln, r[2] / ln))
+         baked.append((V2, N2, T, _hex(p.get("color"))))
+@@ -216,7 +267,7 @@
+             description=(
+                 "Build a simple 3D model from primitive parts and show it on the hologram board. "
+                 "Use it when the user asks you to make, draw or build something in 3D. Describe the "
+-                "object as 'parts'. Each part has: shape (box, sphere, cylinder or cone), position "
++                "object as 'parts'. Each part has: shape (box, sphere, cylinder, cone, pyramid, wedge or torus), position "
+                 "[x,y,z], size [x,y,z] and color (hex like #ff8800). Y is up; the ground is y=0. "
+                 "A cylinder or cone stands upright; rotation [x,y,z] in degrees tips it. Example "
+                 "house: box size [2,1.2,2] at [0,0.6,0] + cone size [2.6,1,2.6] at [0,1.7,0]. "
+@@ -258,8 +309,8 @@
+         name = re.sub(r"[^a-z0-9_-]+", "-", str(params.get("name", "model")).lower()).strip("-")[:40] or "model"
+         style = "solid" if params.get("style") == "solid" else "holo"
+         try:
+-            data = build_glb([p for p in parts if isinstance(p, dict)])
+-        except (ValueError, TypeError) as exc:
++            data = build_glb(parts)
++        except (ValueError, TypeError, OverflowError, struct.error) as exc:
+             return ToolResult(tool_name="make3d", success=False, content=f"Could not build the model: {exc}")
+         folder_name = "models" if style == "solid" else "holo"
+         root = Path(os.environ.get("BAREHANDS_DIR", "~/barehands")).expanduser()

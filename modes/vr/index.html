@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- Copyright (c) 2026 [OWNER NAME]. All rights reserved. -->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src blob:">
+<title>Jarvis spatial workspace</title>
+<style>
+*{box-sizing:border-box}body{background:#101923;color:#eff5f6;font:16px system-ui;margin:0}header{position:absolute;z-index:1;padding:1rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;background:#142230ed;width:100%}h1{font-size:1.1rem;margin:0}button,label{background:#284457;color:white;border:1px solid #728696;padding:.5rem .7rem;border-radius:.4rem;cursor:pointer}button:disabled{opacity:.6}input{max-width:14rem}canvas{display:block}footer{position:absolute;bottom:0;background:#142230ed;padding:.65rem;width:100%}
+</style>
+<header><h1>Jarvis spatial workspace</h1><label>Model, diagram or project JSON <input id="file" type="file" accept=".glb,.json,image/png,image/jpeg"></label><button id="reset">Reset view</button><button id="voice" hidden>Speak one view command</button><button id="enter" disabled>Enter VR</button></header>
+<footer id="status" role="status">Loading workspace…</footer>
+<script type="importmap">{"imports":{"three":"./vendor/three.js"}}</script>
+<script type="module" src="workspace.js"></script>
+</html>

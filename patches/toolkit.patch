@@ -1,0 +1,29 @@
+--- a/src/openjarvis/cli/chat_cmd.py
++++ b/src/openjarvis/cli/chat_cmd.py
+@@ -484,6 +484,12 @@
+                     console.print(f"[bold]{role}:[/bold] {msg.content[:200]}")
+             continue
+ 
++        from openjarvis.jarvis_routing.video_tools import command as toolkit_command
++        local_reply, guide = toolkit_command(user_input)
++        if local_reply:
++            console.print(local_reply, markup=False, highlight=False)
++            continue
++
+         # Add user message
+         history.append(Message(role=Role.USER, content=user_input))
+ 
+@@ -524,9 +530,12 @@
+         hint, board_action = "", None
+         try:
+             from openjarvis.jarvis_routing.runtime import route
+-            hint, board_action = route(user_input)
++            hint, board_action = ("", None) if guide else route(user_input)
+         except Exception:
+             logger.debug("Optional local routing unavailable", exc_info=True)
++
++        if guide:
++            hint = guide
+ 
+         # Generate response even when optional memory context is unavailable.
+         try:

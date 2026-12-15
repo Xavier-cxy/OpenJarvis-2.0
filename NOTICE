@@ -1,0 +1,62 @@
+NOTICE
+
+This product includes software from the following third-party projects. Their licenses and notices remain in force; this file does not replace them.
+
+OpenJarvis
+  https://github.com/open-jarvis/OpenJarvis
+  Apache License 2.0 (see the LICENSE file in that checkout)
+  Used as the base framework. This repository patches/imports it and contains copies of
+  modules originally developed here: jarvis_routing/*, tools/board.py, tools/make3d.py,
+  tools/conversation.py, engine/fallback.py and the Command Centre frontend.
+
+barehands
+  https://github.com/jaredrhod/barehands
+  GNU Affero General Public License v3.0-or-later (see that project's LICENSE)
+  The hologram stage (stage.html) is a modified copy. The file keeps the required
+  on-screen credit: "built on barehands - github.com/jaredrhod/barehands".
+  Fourteen GLB assets were added to that project with no recorded provenance.
+
+EricTechPro/jarvis
+  https://github.com/EricTechPro/jarvis
+  AGPL-3.0 (per the project docs; no local LICENSE copy)
+  Reference only. No code from it was copied into this repository.
+
+three.js r160
+  https://github.com/mrdoob/three.js
+  MIT License (see modes/vr/vendor/LICENSE)
+  Vendored files: three.js, GLTFLoader.js, BufferGeometryUtils.js. Duplicated under
+  OpenJarvis/frontend/public/spatial/vendor/. Also loaded from a CDN by barehands/stage.html.
+
+MediaPipe Tasks Vision
+  https://github.com/google-ai-edge/mediapipe
+  Apache License 2.0
+  Loaded from jsDelivr and Google model storage by barehands/stage.html for hand tracking.
+  Not vendored.
+
+OpenAI Whisper
+  https://github.com/openai/whisper
+  MIT License
+  Local speech-to-text via integrations/mac_whisper.py. The fine-tuned checkpoint
+  models/speech/voice-small.pt has no recorded training-data provenance.
+
+PyTorch
+  https://pytorch.org
+  BSD-3-Clause
+  Runtime for Whisper and training/train_voice.py.
+
+Python dependencies (licenses read from installed package metadata):
+  httpx - BSD-3-Clause        fastapi - MIT
+  numpy - BSD                 pydantic - MIT
+  sounddevice - MIT           slack_bolt - MIT
+  playwright - Apache-2.0     uvicorn - BSD-3
+  starlette - BSD-3           rich - MIT
+
+Unresolved provenance (needs an owner decision before any public release):
+  - 14 GLB models added under barehands/media/
+  - models/speech/voice-small.pt (922 MB fine-tuned Whisper checkpoint)
+  - Qwen/other Ollama model weights installed on this Mac
+
+AGPL notice: because barehands (AGPL-3.0) is modified and served by this system, a
+distributed combined work or a network-exposed modified board triggers source-disclosure
+obligations under AGPL section 13. A closed-source commercial release is not possible
+while that code is included. See JARVIS-HANDOFF.md for the alternative original WebXR page.

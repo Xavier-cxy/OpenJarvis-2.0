@@ -1,0 +1,32 @@
+--- a/src/openjarvis/cli/chat_cmd.py
++++ b/src/openjarvis/cli/chat_cmd.py
+@@ -426,6 +426,11 @@
+         history.append(Message(role=Role.SYSTEM, content=system_prompt))
+ 
+     # REPL loop
++    from openjarvis.jarvis_routing.personal import opening
++    checkin = opening()
++    if checkin:
++        console.print(checkin, markup=False)
++
+     while True:
+         for note in _notifications.diff(get_status()):
+             console.print(f"[dim cyan]{note}[/dim cyan]")
+@@ -456,7 +461,7 @@
+             if voice_mode:
+                 speak(desktop_reply, console, voice_session)
+             continue
+-        personal_reply = handle(user_input)
++        personal_reply = handle(user_input, "voice" if voice_mode else "terminal")
+         if personal_reply is not None:
+             console.print(personal_reply, markup=False, highlight=False)
+             continue
+@@ -561,7 +566,7 @@
+             logger.debug("Optional local routing unavailable", exc_info=True)
+ 
+         from openjarvis.tools.conversation import CONVERSATION_CONTEXT
+-        hint = "\n".join(filter(None, (CONVERSATION_CONTEXT, guide or hint, guidance())))
++        hint = "\n".join(filter(None, (CONVERSATION_CONTEXT, guide or hint, guidance(user_input))))
+ 
+         # Generate response even when optional memory context is unavailable.
+         try:

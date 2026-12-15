@@ -1,0 +1,24 @@
+--- a/src/openjarvis/cli/chat_cmd.py
++++ b/src/openjarvis/cli/chat_cmd.py
+@@ -449,6 +449,13 @@
+                 continue
+ 
+         from openjarvis.jarvis_routing.personal import guidance, handle
++        from openjarvis.jarvis_routing.lumadeck import handle as desktop_command
++        desktop_reply = desktop_command(user_input)
++        if desktop_reply is not None:
++            console.print(desktop_reply, markup=False, highlight=False)
++            if voice_mode:
++                speak(desktop_reply, console, voice_session)
++            continue
+         personal_reply = handle(user_input)
+         if personal_reply is not None:
+             console.print(personal_reply, markup=False, highlight=False)
+@@ -484,6 +491,7 @@
+                 "  /quit, /exit  — end session\n"
+                 "  /clear        — clear conversation\n"
+                 "  /model        — show model info\n"
++                "  /mac          — LumaDeck desktop controls\n"
+                 "  /personal     — local project notes, tasks and preferences\n"
+                 "  /runtime      — Ollama context + GPU offload for this session\n"
+                 "  /history      — show conversation\n"

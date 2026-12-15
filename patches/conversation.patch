@@ -1,0 +1,43 @@
+--- a/src/openjarvis/tools/__init__.py
++++ b/src/openjarvis/tools/__init__.py
+@@ -52,6 +52,7 @@
+     "proactive_tools",
+     "board",
+     "make3d",
++    "conversation",
+ )
+ 
+ for _name in _BUILTIN_TOOL_MODULES:
+--- a/src/openjarvis/cli/chat_cmd.py
++++ b/src/openjarvis/cli/chat_cmd.py
+@@ -487,6 +487,8 @@
+         from openjarvis.jarvis_routing.video_tools import command as toolkit_command
+         local_reply, guide = toolkit_command(user_input)
+         if local_reply:
++            history.extend([Message(role=Role.USER, content=user_input),
++                            Message(role=Role.ASSISTANT, content=local_reply)])
+             console.print(local_reply, markup=False, highlight=False)
+             continue
+ 
+@@ -534,8 +536,8 @@
+         except Exception:
+             logger.debug("Optional local routing unavailable", exc_info=True)
+ 
+-        if guide:
+-            hint = guide
++        from openjarvis.tools.conversation import CONVERSATION_CONTEXT
++        hint = "\n".join(filter(None, (CONVERSATION_CONTEXT, guide or hint)))
+ 
+         # Generate response even when optional memory context is unavailable.
+         try:
+@@ -559,7 +561,9 @@
+                 )
+             else:
+                 result = engine.generate(
+-                    ([Message(role=Role.SYSTEM, content=hint)] if hint else []) + generation_history,
++                    [Message(role=Role.SYSTEM, content="\n".join(
++                        [m.text for m in generation_history if m.role == Role.SYSTEM] + [hint]
++                    ))] + [m for m in generation_history if m.role != Role.SYSTEM],
+                     model=model,
+                     **engine_kwargs,
+                 )

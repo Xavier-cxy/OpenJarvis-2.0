@@ -1,0 +1,29 @@
+{
+  "trained_intent_detectors": 19,
+  "background_classes": 1,
+  "training_examples": 149,
+  "held_out_examples": 40,
+  "held_out_correct": 40,
+  "correct_out_of_two": {
+    "board_show": 2,
+    "board_card": 2,
+    "board_clear": 2,
+    "board_reset": 2,
+    "model_build": 2,
+    "model_explode": 2,
+    "model_assemble": 2,
+    "screen_help": 2,
+    "voice_on": 2,
+    "voice_off": 2,
+    "mode_holo": 2,
+    "mode_normal": 2,
+    "web_lookup": 2,
+    "file_read": 2,
+    "summarize": 2,
+    "translate": 2,
+    "answer_short": 2,
+    "answer_detailed": 2,
+    "clarify": 2,
+    "other": 2
+  }
+}

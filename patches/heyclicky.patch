@@ -1,0 +1,50 @@
+--- a/src/openjarvis/engine/fallback.py
++++ b/src/openjarvis/engine/fallback.py
+@@ -177,6 +177,13 @@
+         """OpenAI-style messages, re-attaching Gemini thought signatures to tool calls."""
+         out = messages_to_dicts(messages)
+         for d in out:
++            images = d.pop("images", None)
++            if images:
++                d["content"] = [
++                    {"type": "text", "text": d["content"] or ""},
++                    *({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image}"}}
++                      for image in images),
++                ]
+             for tc in d.get("tool_calls") or []:
+                 fn = tc.get("function", {})
+                 sig = self._sigs.get(tc.get("id", "")) or self._sigs.get(
+@@ -248,6 +255,15 @@
+             ]
+         return result
+ 
++    def _providers_for(self, messages: Sequence[Message]) -> List[_Provider]:
++        if not any(message.images for message in messages):
++            return self._providers
++        # Send screenshots only to the explicitly supported vision provider.
++        providers = [provider for provider in self._providers if provider.name == "gemini"]
++        if not providers:
++            raise EngineConnectionError("Image requests require Gemini in FALLBACK_ORDER with a configured key")
++        return providers
++
+     # -- InferenceEngine API ---------------------------------------------
+     def generate(
+         self,
+@@ -259,7 +275,7 @@
+         **kwargs: Any,
+     ) -> Dict[str, Any]:
+         errors: List[str] = []
+-        for prov in self._providers:
++        for prov in self._providers_for(messages):
+             try:
+                 result = self._generate_one(prov, messages, temperature, max_tokens, kwargs)
+                 self.last_provider = prov.name
+@@ -286,7 +302,7 @@
+         **kwargs: Any,
+     ) -> AsyncIterator[str]:
+         errors: List[str] = []
+-        for prov in self._providers:
++        for prov in self._providers_for(messages):
+             started = False
+             try:
+                 if self._use_native_ollama(prov):

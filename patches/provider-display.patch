@@ -1,0 +1,48 @@
+--- a/src/openjarvis/cli/chat_cmd.py
++++ b/src/openjarvis/cli/chat_cmd.py
+@@ -174,6 +174,15 @@
+         sys.exit(1)
+ 
+     engine_name, engine = resolved
++    selected_engine = engine
++
++    def model_status():
++        if engine_name != "fallback" or not hasattr(selected_engine, "provider_models"):
++            return f"Model: {_safe_rich_label(model)}"
++        order = " → ".join(f"{name} ({model_id})" for name, model_id in selected_engine.provider_models())
++        last = selected_engine.last_provider
++        suffix = f" | Last successful provider: {last}" if last else ""
++        return _safe_rich_label("Provider order: " + order + suffix)
+     from openjarvis.cli._model_switch import (
+         interactive_pick_model,
+         resolve_chat_cli_model,
+@@ -358,7 +367,7 @@
+     console.print(
+         f"[green bold]OpenJarvis Chat[/green bold]\n"
+         f"  Engine: [cyan]{_safe_rich_label(engine_name)}[/cyan]  "
+-        f"Model: [cyan]{_safe_rich_label(model)}[/cyan]"
++        f"[cyan]{model_status()}[/cyan]"
+         f"  Agent: [cyan]{_safe_rich_label(agent_key or 'direct')}[/cyan]\n"
+         f"  Runtime: [cyan]{runtime_opts.summary(engine_name=engine_name)}[/cyan]\n"
+         f"{voice_hint}"
+@@ -452,7 +461,7 @@
+             continue
+         elif cmd == "/model":
+             console.print(
+-                f"Model: [cyan]{_safe_rich_label(model)}[/cyan]  "
++                f"[cyan]{model_status()}[/cyan]  "
+                 f"Engine: [cyan]{_safe_rich_label(engine_name)}[/cyan]"
+             )
+             continue
+--- a/src/openjarvis/engine/fallback.py
++++ b/src/openjarvis/engine/fallback.py
+@@ -352,6 +352,9 @@
+                 errors.append(f"{prov.name}: {exc}")
+         raise EngineConnectionError("All providers failed: " + " | ".join(errors))
+ 
++    def provider_models(self):
++        return [(provider.name, provider.model) for provider in self._providers]
++
+     def list_models(self) -> List[str]:
+         return [p.model for p in self._providers]
+ 

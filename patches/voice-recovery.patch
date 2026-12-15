@@ -1,0 +1,34 @@
+--- a/src/openjarvis/cli/_voice_chat.py
++++ b/src/openjarvis/cli/_voice_chat.py
+@@ -126,6 +126,11 @@
+ 
+                 config = self._config if self._config is not None else load_config()
+                 self._stt_backend = get_speech_backend(config)
++                if self._stt_backend is None and config.speech.backend == "auto":
++                    from openjarvis.jarvis_routing.mac_whisper import MacWhisper
++                    local = MacWhisper()
++                    if local.health():
++                        self._stt_backend = local
+                 self._stt_resolved = True
+             return self._stt_backend
+ 
+@@ -224,7 +229,8 @@
+             "pip install 'OpenJarvis[speech]', or configure a healthy "
+             "OpenAI/Deepgram backend.[/red]"
+         )
+-        return VOICE_EXIT
++        console.print("You can still type here.")
++        return None
+ 
+     console.print("[dim cyan]Listening… (speak now, stops on silence)[/dim cyan]")
+     try:
+@@ -237,7 +243,8 @@
+         # through. SystemExit deliberately continues to propagate, while
+         # Ctrl-C maps to the chat loop's graceful-exit sentinel above.
+         console.print(f"[red]Mic error: {_terminal_safe_text(exc)}[/red]")
+-        return VOICE_EXIT
++        console.print("Check microphone access or type your message here.")
++        return None
+ 
+     console.print("[dim]Transcribing…[/dim]")
+     try:

@@ -1,0 +1,17 @@
+{
+  "name": "chateau-jarvis",
+  "style": "holo",
+  "parts": [
+    {"shape": "box", "size": [3, 0.3, 3], "position": [0, 0.15, 0]},
+    {"shape": "box", "size": [1.35, 1.5, 1.35], "position": [0, 1.05, 0]},
+    {"shape": "pyramid", "size": [1.55, 0.8, 1.55], "position": [0, 2.2, 0]},
+    {"shape": "cylinder", "size": [0.65, 1.2, 0.65], "position": [-1, 0.9, -1]},
+    {"shape": "cylinder", "size": [0.65, 1.2, 0.65], "position": [-1, 0.9, 1]},
+    {"shape": "cylinder", "size": [0.65, 1.2, 0.65], "position": [1, 0.9, -1]},
+    {"shape": "cylinder", "size": [0.65, 1.2, 0.65], "position": [1, 0.9, 1]},
+    {"shape": "cone", "size": [0.75, 0.65, 0.75], "position": [-1, 1.825, -1]},
+    {"shape": "cone", "size": [0.75, 0.65, 0.75], "position": [-1, 1.825, 1]},
+    {"shape": "cone", "size": [0.75, 0.65, 0.75], "position": [1, 1.825, -1]},
+    {"shape": "cone", "size": [0.75, 0.65, 0.75], "position": [1, 1.825, 1]}
+  ]
+}

@@ -1,0 +1,72 @@
+--- a/stage.html
++++ b/stage.html
+@@ -300,6 +300,15 @@
+ // the key — keying green ate the cursor on the first OBS test, 2026-08-07).
+ // ?cam=<label substring> picks the tracking camera; C cycles cameras live.
+ const Q = new URLSearchParams(location.search);
++function gestureSetting(name, fallback, min, max) {
++  const raw = Q.get(name);
++  const value = raw?.trim() ? Number(raw) : NaN;
++  return Number.isFinite(value) && value >= min && value <= max ? value : fallback;
++}
++const SCRUB_START = gestureSetting("scrubStart", 18, 8, 80);
++const SCRUB_RANGE = gestureSetting("scrubRange", 220, 75, 700);
++const SCRUB_SMOOTH_MS = gestureSetting("scrubSmooth", 55, 0, 250);
++const CLAP_OPEN_MS = gestureSetting("clapOpenMs", 250, 150, 400);
+ // ?res=WxH — capture resolution (default 1920x1080, the tracking sweet
+ // spot: MediaPipe downscales every frame to its model input anyway, so
+ // higher res buys self-view sharpness, never accuracy — and costs fps
+@@ -2327,14 +2336,18 @@
+             const m = items.filter(k => k.type === "model" &&
+                                         k.exCap && k.el.isConnected).pop();
+             cur.scrub = m ? { id: m.id, sx: cur.x, base: m.ex || 0,
+-                              live: false } : { id: null };
++                              live: false, filteredX: cur.x, t: now } : { id: null };
+           } else if (cur.scrub.id != null) {
+             const m = items.find(k => k.id === cur.scrub.id);
+             if (m && m.el.isConnected) {
+-              const dx = cur.x - cur.scrub.sx;
+-              if (!cur.scrub.live && Math.abs(dx) > 18) {
++              const elapsed = Math.max(0, now - cur.scrub.t);
++              const blend = SCRUB_SMOOTH_MS ? -Math.expm1(-elapsed / SCRUB_SMOOTH_MS) : 1;
++              cur.scrub.filteredX += blend * (cur.x - cur.scrub.filteredX);
++              cur.scrub.t = now;
++              const dx = cur.scrub.filteredX - cur.scrub.sx;
++              if (!cur.scrub.live && Math.abs(dx) > SCRUB_START) {
+                 cur.scrub.live = true;
+-                cur.scrub.sx = cur.x;      // re-anchor at engage
++                cur.scrub.sx = cur.scrub.filteredX; // re-anchor at engage
+                 toast(m.ex > 0.5 ? "scrubbing — drag left to rebuild"
+                                  : "scrubbing — drag right to open", 900);
+               }
+@@ -2342,7 +2355,7 @@
+                 const MIR = -1;            // mirrored tracker: his
+                                            // rightward hand = leftward x
+                 m.ex = Math.max(0, Math.min(1,
+-                  cur.scrub.base + MIR * (cur.x - cur.scrub.sx) / 220));
++                  cur.scrub.base + MIR * (cur.scrub.filteredX - cur.scrub.sx) / SCRUB_RANGE));
+               }
+             }
+           }
+@@ -2799,8 +2812,8 @@
+             (A.mcpX || 0) - (B.mcpX || 0),
+             (A.mcpY || 0) - (B.mcpY || 0));
+           const bothOpen =
+-            (A.softOpen || now - (A.lastSoftT || 0) < 250) &&
+-            (B.softOpen || now - (B.lastSoftT || 0) < 250);
++            (A.softOpen || now - (A.lastSoftT || 0) < CLAP_OPEN_MS) &&
++            (B.softOpen || now - (B.lastSoftT || 0) < CLAP_OPEN_MS);
+           const bothUp = (A.handUp || 0) > 0.7 && (B.handUp || 0) > 0.7;
+           clap.hist.push({ t: now, w: wristD,
+                            q: (bothOpen && bothUp) ? 1 : 0 });
+@@ -2833,8 +2846,8 @@
+             CLAPSAMP.rows.push({ t: now,
+               d: Math.hypot(A.x - B.x, A.y - B.y),
+               ax: A.x, ay: A.y, bx: B.x, by: B.y,
+-              o: ((A.softOpen || now - (A.lastSoftT || 0) < 250) &&
+-                  (B.softOpen || now - (B.lastSoftT || 0) < 250)) ? 1 : 0,
++              o: ((A.softOpen || now - (A.lastSoftT || 0) < CLAP_OPEN_MS) &&
++                  (B.softOpen || now - (B.lastSoftT || 0) < CLAP_OPEN_MS)) ? 1 : 0,
+               u: ((A.handUp || 0) > 0.85 && (B.handUp || 0) > 0.85) ? 1 : 0,
+               p: (A.pinched || B.pinched) ? 1 : 0 });
+           }
