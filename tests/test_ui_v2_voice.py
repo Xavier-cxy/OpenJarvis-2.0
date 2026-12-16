@@ -31,6 +31,23 @@ class FakeProc:
         pass
 
 
+class BundledModelTests(unittest.TestCase):
+    def test_bundled_model_is_used(self):
+        from integrations import mac_whisper
+        model = mac_whisper.model_path()
+        self.assertTrue(model.is_file())
+        self.assertEqual(model.name, "tiny.pt")
+        self.assertLess(model.stat().st_size, 100 * 1024 * 1024)
+
+    def test_override_wins(self):
+        from integrations import mac_whisper
+        with TemporaryDirectory() as directory:
+            fake = Path(directory) / "custom.pt"
+            fake.write_bytes(b"x")
+            with patch.dict(os.environ, {"JARVIS_VOICE_MODEL": str(fake)}):
+                self.assertEqual(mac_whisper.model_path(), fake)
+
+
 class VoiceTests(unittest.TestCase):
     def clean(self, text, lang=None):
         return voice.clean_for_speech(text, lang)

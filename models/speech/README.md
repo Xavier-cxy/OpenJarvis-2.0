@@ -1,11 +1,11 @@
-# Speech model
+# Experimental speech model (not bundled)
 
-`voice-small.pt` (~922 MB) is generated locally by `training/train_voice.py` and is **not committed** — it exceeds GitHub's 100 MB file limit. `voice-metrics.json` records the exact training result and is committed.
+`voice-small.pt` (~922 MB) is a local fine-tuning experiment built by `training/train_voice.py`. It is **not committed**: it exceeds GitHub's 100 MB file limit and the metrics in `voice-metrics.json` show no measured gain over the bundled Whisper tiny model.
 
-To regenerate it on this Mac:
+The shipped voice pipeline uses [`../voice/tiny.pt`](../voice/README.md) instead. To regenerate the experiment locally:
 
 ```sh
 ~/OpenJarvis/.venv/bin/python training/train_voice.py <path-to-whisper-small.pt> models/speech
 ```
 
-The base Whisper Small weights must be obtained separately; no pretrained weights or API keys are stored in this repository. Voice features fall back to the configured OpenJarvis speech engine when the local model is absent.
+No API keys or pretrained weights are stored in this repository.

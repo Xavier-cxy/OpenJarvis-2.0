@@ -18,10 +18,14 @@ from openjarvis.jarvis_routing.mac_whisper import MacWhisper
 from modes import vocal
 
 
+BUNDLED_MODEL = Path(__file__).resolve().parents[1] / "models" / "voice" / "tiny.pt"
+
+
 class VoiceTests(unittest.TestCase):
     @unittest.skipUnless(
-        shutil.which("say") and (Path.home() / ".cache/whisper/tiny.pt").is_file(),
-        "needs macOS say and the cached tiny Whisper model",
+        shutil.which("say") and ((Path.home() / ".cache/whisper/tiny.pt").is_file()
+                                 or BUNDLED_MODEL.is_file()),
+        "needs macOS say and the bundled or cached tiny Whisper model",
     )
     def test_tts_to_stt_round_trip(self):
         phrase = "Hello, this is a local voice test."

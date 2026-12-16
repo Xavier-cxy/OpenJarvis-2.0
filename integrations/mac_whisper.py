@@ -1,12 +1,30 @@
-# Copyright (c) 2026 [OWNER NAME]. All rights reserved.
-"""Use the Mac's existing CPU Whisper installation with its cached tiny model."""
+"""Local speech recognition using the bundled Whisper tiny model."""
+import os
 from pathlib import Path
 import subprocess
 
 from openjarvis.speech._stubs import TranscriptionResult
 
 PYTHON = Path("/Library/Developer/CommandLineTools/usr/bin/python3")
-MODEL = Path.home() / ".cache/whisper/tiny.pt"
+CACHED_MODEL = Path.home() / ".cache/whisper/tiny.pt"
+
+
+def model_path() -> Path:
+    override = os.environ.get("JARVIS_VOICE_MODEL")
+    if override and Path(override).is_file():
+        return Path(override)
+    workspace = os.environ.get("JARVIS_WORKSPACE", Path.home() / "Documents" / "ChatGPT" / "Jarvis")
+    candidate = Path(workspace) / "models" / "voice" / "tiny.pt"
+    if candidate.is_file():
+        return candidate
+    for parent in Path(__file__).resolve().parents:
+        candidate = parent / "models" / "voice" / "tiny.pt"
+        if candidate.is_file():
+            return candidate
+    return CACHED_MODEL
+
+
+MODEL = model_path()
 WORKER = """
 import io, sys, wave
 import numpy as np

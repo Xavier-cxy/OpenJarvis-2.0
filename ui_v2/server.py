@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urlparse
 from . import api, comms, computer, models, store, voice
 
 ROOT = Path(__file__).resolve().parent
+WORKSPACE = ROOT.parent
 STATIC = ROOT / "static"
 HOME = Path.home()
 EFFORTS = ("fast", "balanced", "high")
@@ -103,7 +104,8 @@ def status() -> dict:
         "effort": settings.get("effort") if settings.get("effort") in EFFORTS else "balanced",
         "work_mode": bool(settings.get("work_mode", state.get("work_mode", False))),
         "stopped": stop_path().exists(),
-        "mic_ready": (HOME / ".cache/whisper/tiny.pt").is_file(),
+        "mic_ready": ((WORKSPACE / "models" / "voice" / "tiny.pt").is_file()
+                      or (HOME / ".cache/whisper/tiny.pt").is_file()),
         "activity": recent_activity(),
     }
 

@@ -9,4 +9,5 @@ venv/
 *.app/
 .DS_Store
 *.pt
+!models/voice/tiny.pt
 *.tsbuildinfo
