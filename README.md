@@ -10,6 +10,7 @@ This repository is the published Jarvis 2.0 source. The original handoff/roadmap
 - `integrations/`, `modes/`, `routing/`, `phone/`, `training/` — Jarvis features, local routers, phone/Slack bridge, Kaggle notebooks.
 - `ui_v2/` — the local web UI (API, screens, voice, comms, static assets).
 - `interface/`, `packaging/`, `patches/` — Command Centre assets, native app build scripts, and documented patches for a compatible OpenJarvis/barehands checkout.
+- `models/voice/tiny.pt` — bundled 72 MB Whisper tiny model for local speech-to-text; see [models/voice/README.md](models/voice/README.md).
 - `components/openjarvis/` — snapshot of the custom files layered on top of upstream `open-jarvis/OpenJarvis` (fallback engine, tools, routing, frontend Command Centre, spatial viewer).
 - `components/barehands/` — snapshot of the customized hologram stage (upstream: `jaredrhod/barehands`, AGPL-3.0).
 - `components/jarvis-workspace/` — small local self-improvement utilities.
