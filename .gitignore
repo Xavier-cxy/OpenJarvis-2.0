@@ -9,3 +9,4 @@ venv/
 *.app/
 .DS_Store
 *.pt
+*.tsbuildinfo

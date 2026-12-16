@@ -1,3 +1,48 @@
+# OpenJarvis 2.0
+
+Jarvis is a free, open-source personal AI assistant that runs on a laptop: local Qwen models with optional free Gemini/NVIDIA fallbacks, a hand-tracked hologram board, voice chat, screen understanding (LumaDeck), persistent project memory, approval-gated tasks with an emergency stop, and a desktop Command Centre.
+
+This repository is the published Jarvis 2.0 source. The original handoff/roadmap is [JARVIS-HANDOFF.md](JARVIS-HANDOFF.md); the detailed French setup guide follows below.
+
+## Repository layout
+
+- `jarvis_mac.py`, `agent_task.py`, `memory.py` — launchers and local agents.
+- `integrations/`, `modes/`, `routing/`, `phone/`, `training/` — Jarvis features, local routers, phone/Slack bridge, Kaggle notebooks.
+- `ui_v2/` — the local web UI (API, screens, voice, comms, static assets).
+- `interface/`, `packaging/`, `patches/` — Command Centre assets, native app build scripts, and documented patches for a compatible OpenJarvis/barehands checkout.
+- `components/openjarvis/` — snapshot of the custom files layered on top of upstream `open-jarvis/OpenJarvis` (fallback engine, tools, routing, frontend Command Centre, spatial viewer).
+- `components/barehands/` — snapshot of the customized hologram stage (upstream: `jaredrhod/barehands`, AGPL-3.0).
+- `components/jarvis-workspace/` — small local self-improvement utilities.
+- `tests/` — 95 tests covering UI v2, voice, fallbacks, memory, routing and agents.
+
+## Quick start
+
+```sh
+# 1. Install into a compatible OpenJarvis checkout (see handoff for details)
+sh install-demo.sh --check
+sh install-demo.sh
+
+# 2. Run
+python3 jarvis_mac.py normal          # terminal chat
+python3 jarvis_mac.py holo            # hologram board
+python3 jarvis_mac.py centre          # desktop Command Centre -> http://127.0.0.1:8766/centre
+
+# 3. Verify (95 tests)
+PYTHONDONTWRITEBYTECODE=1 ~/OpenJarvis/.venv/bin/python -m unittest discover -s tests -v
+```
+
+Secrets are never committed: copy `.env.example` to your local OpenJarvis `.env` and fill in your own keys.
+
+## Credits and licence
+
+This project's own code is Apache-2.0 (see [LICENSE](LICENSE)). It builds on `open-jarvis/OpenJarvis` (Apache-2.0), `jaredrhod/barehands` (AGPL-3.0) and `EricTechPro/jarvis` (reference only). See [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Keep all original attribution.
+
+## Honest limitations
+
+The 95-test suite passes. Webcam gesture reliability, live microphone latency and cloud free-tier quotas still need real-hardware checks; see the handoff and the notes at the end of this file.
+
+---
+
 # Jarvis sur ce Mac
 
 Le [document de reprise](JARVIS-HANDOFF.md) contient le texte d’origine et la feuille de route. Le code en cours utilise les installations locales `~/OpenJarvis` et `~/barehands`.

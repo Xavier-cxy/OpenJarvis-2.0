@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis v2</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" aria-label="Primary navigation">
+    <div class="brand">JARVIS <span>v2</span></div>
+    <nav id="nav">
+      <button class="nav-item is-active" data-screen="chat" aria-current="page">Chat</button>
+      <button class="nav-item" data-screen="tasks">Tasks</button>
+      <button class="nav-item" data-screen="projects">Projects</button>
+      <button class="nav-item" data-screen="search">Search <span class="kbd">⌘K</span></button>
+      <button class="nav-item" data-screen="explore">Explore</button>
+      <button class="nav-item" data-screen="artifacts">Artifacts</button>
+      <button class="nav-item" data-screen="plugins">Plugins</button>
+      <button class="nav-item" data-screen="models">Models</button>
+      <button class="nav-item" data-screen="settings">Settings</button>
+    </nav>
+    <div class="sidebar-foot">Local shell <span class="dot"></span> $0</div>
+  </aside>
+
+  <div class="column">
+    <header class="topbar">
+      <label class="field">Model
+        <select id="model-picker" aria-label="Model"></select>
+      </label>
+      <label class="field">Effort
+        <select id="effort" aria-label="Effort">
+          <option value="fast">Fast</option>
+          <option value="balanced">Balanced</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+      <button id="work-mode" class="toggle" aria-pressed="false">Work mode: off</button>
+      <span class="status" id="mic-status">Voice: checking</span>
+      <span class="status" id="model-status">Providers: checking</span>
+      <button id="toggle-details" class="toggle" aria-pressed="false">Details</button>
+      <button id="theme" class="toggle">Light theme</button>
+      <button id="stop" class="danger">Emergency stop</button>
+      <button id="resume" class="toggle" hidden>Resume</button>
+    </header>
+
+    <main id="workspace">
+      <section class="screen" id="screen-chat">
+        <div class="columns">
+          <div class="list" id="chat-list"></div>
+          <div class="panel">
+            <div class="panel-head"><h1>Chat</h1><button id="new-chat" class="toggle">New chat</button></div>
+            <div id="messages" class="messages"></div>
+            <div class="composer">
+              <textarea id="draft" rows="3" aria-label="Message"></textarea>
+              <div class="composer-actions">
+                <button id="send" class="primary">Send</button>
+                <button id="stop-reply" class="toggle">Stop reply</button>
+                <button id="regenerate" class="toggle">Regenerate</button>
+                <button id="attach" class="toggle">Attach</button>
+                <input id="file-input" type="file" hidden>
+                <button id="voice" class="toggle">Voice</button>
+                <select id="chat-model" aria-label="Chat model"></select>
+              </div>
+              <p id="chat-note" class="note"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-tasks" hidden>
+        <h1>Tasks</h1>
+        <div class="columns">
+          <div class="panel"><div class="panel-head"><h2>Status</h2><button id="new-task" class="toggle">New task</button></div><div id="task-list" class="list"></div></div>
+          <div class="panel"><h2>Approval queue</h2><div id="approval-list" class="list"></div></div>
+          <div class="panel"><h2>Activity</h2><div id="task-activity" class="list"></div></div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-projects" hidden>
+        <h1>Projects</h1>
+        <div class="columns">
+          <div class="panel"><div class="panel-head"><h2>Folders</h2><button id="new-project" class="toggle">New project</button></div><div id="project-list" class="list"></div></div>
+          <div class="panel"><h2>Files and memory</h2><div id="project-files" class="list"></div><button id="project-continue" class="toggle">Continue where I stopped</button><p id="project-note" class="note"></p></div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-search" hidden>
+        <h1>Search</h1>
+        <input id="search-query" type="search" placeholder="Chats, projects, memories, artifacts" aria-label="Search">
+        <div class="filters" id="search-filters">
+          <button class="filter is-active" data-type="all">All</button>
+          <button class="filter" data-type="chats">Chats</button>
+          <button class="filter" data-type="projects">Projects</button>
+          <button class="filter" data-type="memories">Memories</button>
+          <button class="filter" data-type="artifacts">Artifacts</button>
+        </div>
+        <div id="search-results" class="list"></div>
+      </section>
+
+      <section class="screen" id="screen-explore" hidden>
+        <h1>Explore</h1><p class="note">Local prompts, skills and templates. One click starts a real chat.</p>
+        <div id="explore-grid" class="grid"></div>
+      </section>
+
+      <section class="screen" id="screen-artifacts" hidden>
+        <h1>Artifacts</h1>
+        <div class="columns">
+          <div class="panel"><div class="panel-head"><h2>Saved</h2><button id="new-artifact" class="toggle">New artifact</button></div><div id="artifact-list" class="list"></div></div>
+          <div class="panel"><h2>Preview</h2><pre id="artifact-preview"></pre><div class="composer-actions"><button id="artifact-version" class="toggle">Save version</button><button id="artifact-export" class="toggle">Export</button></div></div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-plugins" hidden>
+        <h1>Plugins</h1>
+        <div id="plugin-list" class="grid"></div>
+        <div class="composer-actions"><input id="plugin-path" placeholder="~/path/to/plugin" aria-label="Plugin folder"><button id="plugin-add" class="toggle">Add from folder</button></div>
+      </section>
+
+      <section class="screen" id="screen-models" hidden>
+        <h1>Models</h1>
+        <div class="columns">
+          <div class="panel"><div class="panel-head"><h2>Providers</h2><button id="models-refresh" class="toggle">Refresh health</button></div><div id="provider-list" class="list"></div></div>
+          <div class="panel"><div class="panel-head"><h2>Jarvis profiles</h2><button id="auto-router" class="toggle" aria-pressed="false">Auto router: off</button></div><div id="profile-grid" class="grid"></div></div>
+          <div class="panel"><h2>Usage</h2><div id="usage-list" class="list"></div></div>
+        </div>
+        <p class="note" id="models-note"></p>
+      </section>
+
+      <section class="screen" id="screen-settings" hidden>
+        <h1>Settings</h1>
+        <div class="columns">
+          <div class="panel"><h2>Voice and tone</h2>
+            <label class="field">Voice<select id="voice-select" aria-label="Voice"><option>Samantha</option><option>Thomas</option><option>Amélie</option><option>Daniel</option></select></label>
+            <label class="field">Tone<select id="tone-select" aria-label="Tone"><option value="auto">Auto</option><option value="casual">Casual</option><option value="professional">Professional</option><option value="teacher">Teacher</option><option value="concise">Concise</option><option value="work">Work</option></select></label>
+            <input id="voice-preview-text" placeholder="Sentence to speak" aria-label="Sentence to speak">
+            <div class="composer-actions"><button id="voice-preview" class="toggle">Preview</button><button id="voice-stop" class="danger">Stop speaking</button></div>
+            <p class="note" id="voice-note">Jarvis speaks like a person but always says it is an AI if asked.</p>
+            <div class="composer-actions"><button id="voice-make-clips" class="toggle">Generate 5 Jarvis clips</button><button id="voice-refresh-clips" class="toggle">Refresh clips</button></div>
+            <div id="voice-clip-list" class="list"></div>
+            <label class="field">Clip<select id="voice-clip-select" aria-label="Clip"></select></label>
+            <label class="field">Rating<select id="voice-rating" aria-label="Rating"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></label>
+            <button id="voice-rate" class="toggle">Rate selected clip</button>
+            <p class="note" id="voice-report"></p>
+          </div>
+          <div class="panel"><h2>Privacy and keys</h2>
+            <label class="check"><input type="checkbox" id="privacy-local" checked> Local memory</label>
+            <label class="check"><input type="checkbox" id="privacy-cloud" checked> Cloud fallback</label>
+            <label class="check"><input type="checkbox" id="privacy-analytics"> Analytics</label>
+            <label class="field">Key name<input id="key-name" placeholder="GEMINI_API_KEY" aria-label="Key name"></label>
+            <label class="field">Key value<input id="key-value" type="password" aria-label="Key value"></label>
+            <button id="key-save" class="toggle">Save to Keychain</button>
+            <p id="key-names" class="note"></p>
+          </div>
+          <div class="panel"><h2>Text and call</h2>
+            <label class="field">Number<input id="comms-number" placeholder="+1..." aria-label="Number"></label>
+            <label class="field">Label<input id="comms-label" placeholder="My phone" aria-label="Label"></label>
+            <label class="check"><input type="checkbox" id="comms-own"> This is my number</label>
+            <button id="comms-add" class="toggle">Add contact</button>
+            <div id="comms-contacts" class="list"></div>
+            <label class="field">Recipient<select id="comms-recipient" aria-label="Recipient"></select></label>
+            <label class="field">Message<input id="comms-text" aria-label="Message text"></label>
+            <div class="composer-actions"><button id="comms-send" class="toggle">Send text</button><button id="comms-call" class="toggle">Start FaceTime call</button></div>
+            <p class="note" id="comms-note"></p>
+            <div id="comms-log" class="list"></div>
+          </div>
+          <div class="panel"><h2>Data</h2>
+            <button id="export-data" class="toggle">Export my data</button>
+            <button id="delete-data" class="danger">Delete my data</button>
+            <p class="note">Accessibility tools, captions and text scaling arrive in Phase 7.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <aside class="details" id="details" aria-label="Details and activity" hidden>
+    <h2>Activity</h2><ul id="activity"></ul>
+  </aside>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
