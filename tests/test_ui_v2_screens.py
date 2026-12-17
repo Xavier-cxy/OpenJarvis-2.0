@@ -171,6 +171,19 @@ class ScreenTests(unittest.TestCase):
             _, data = self.json_post("/api/transcribe", {"audio": audio})
         self.assertEqual(data["text"], "hello")
 
+    def test_agents_execute_uses_local_model(self):
+        from ui_v2 import agents
+
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self):
+                return json.dumps({"message": {"content": "A careful draft."}}).encode("utf-8")
+
+        with patch.object(agents.urllib.request, "urlopen", return_value=Response()):
+            result = agents.execute("explain this", review=False)
+        self.assertEqual(result["answers"][0]["text"], "A careful draft.")
+
     def test_agents_route_and_permissions(self):
         from ui_v2 import agents
         self.assertIn("builder", agents.route("build me a 3d castle"))

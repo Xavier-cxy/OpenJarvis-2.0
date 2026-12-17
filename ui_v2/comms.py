@@ -151,6 +151,53 @@ def call(number: str, approved: bool) -> dict:
     return {"started": ok, "error": detail if not ok else ""}
 
 
+INBOX_SCRIPT = """on run argv
+  set recipient to item 1 of argv
+  set maxCount to (item 2 of argv) as integer
+  tell application "Messages"
+    set targetService to 1st service whose service type = iMessage
+    set targetBuddy to buddy recipient of targetService
+    set recent to messages of targetBuddy
+    set total to count of recent
+    if total > maxCount then
+      set startIndex to total - maxCount + 1
+    else
+      set startIndex to 1
+    end if
+    set output to ""
+    repeat with i from startIndex to total
+      set m to item i of recent
+      set output to output & ((sender of m) as text) & " | " & ((text of m) as text) & linefeed
+    end repeat
+    return output
+  end tell
+end run"""
+
+
+def inbox(number: str, limit: int = 10, approved: bool = False) -> dict:
+    allowed, reason = authorize(number, approved, "read")
+    if not allowed:
+        log({"event": "inbox_denied", "channel": "imessage", "number": number, "status": "denied", "reason": reason})
+        return {"items": [], "error": reason}
+    count = max(1, min(25, int(limit or 10)))
+    try:
+        result = subprocess.run(
+            ["/usr/bin/osascript", "-e", INBOX_SCRIPT, "--", number, str(count)],
+            capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {"items": [], "error": str(exc)[:200]}
+    if result.returncode:
+        return {"items": [], "error": result.stderr.decode("utf-8", errors="replace").strip()[:200]}
+    items = []
+    for line in result.stdout.decode("utf-8", errors="replace").splitlines():
+        sender, sep, text = line.partition(" | ")
+        if sep:
+            items.append({"sender": sender.strip()[:80], "text": text.strip()[:2000]})
+    log({"event": "inbox", "channel": "imessage", "number": number,
+         "status": "read", "count": len(items)})
+    return {"items": items}
+
+
 def options() -> list[dict]:
     return [
         {"name": "Messages (iMessage)", "cost": "$0 for iMessage; SMS may use your carrier plan",

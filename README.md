@@ -34,10 +34,10 @@ PYTHONDONTWRITEBYTECODE=1 ~/OpenJarvis/.venv/bin/python -m unittest discover -s 
 
 ### What's included
 
-- **Natural voice**: sentence/clause pacing and tone-based rate, with an optional local neural backend (`JARVIS_TTS=piper` plus `JARVIS_PIPER_MODEL`). macOS `say` remains the default; no cloud speech service.
-- **Companion**: a small on-screen assistant you can drag around to point, click (with approval), speak the last reply, and listen through the microphone.
-- **Text and call**: verified contacts with per-action approval; iMessage sending and FaceTime initiation via macOS automation (no API key, $0).
-- **Agents**: four role-based agents (scout, builder, critic, operator) with explicit permission lists; consequential actions always require approval.
+- **Natural voice**: supported `say` prosody commands (`[[rate]]`, `[[slnc]]`) for micro-pauses and gentle rate variation, tone-based pacing, and an optional local neural backend (`JARVIS_TTS=piper` plus `JARVIS_PIPER_MODEL`). No cloud speech service.
+- **Companion**: an in-browser orb and a real always-on-top desktop window (`packaging/companion_window.py`) that can drag, talk, listen and click (with approval).
+- **Text and call**: verified contacts with per-action approval; iMessage send/read and FaceTime initiation via macOS automation (no API key, $0).
+- **Agents**: four role-based agents (scout, builder, critic, operator) with explicit permission lists. "Ask the team" runs them against the local model and adds a critic review; consequential actions always require approval.
 - **UI**: a calm, high-contrast dark workspace inspired by modern assistant UIs; no proprietary assets are copied.
 
 Secrets are never committed: copy `.env.example` to your local OpenJarvis `.env` and fill in your own keys.

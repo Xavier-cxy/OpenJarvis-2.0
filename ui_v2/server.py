@@ -335,9 +335,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(comms.message(str(data.get("number") or ""),
                                                 str(data.get("text") or ""),
                                                 bool(data.get("approved"))))
+        if route == "/api/comms/inbox":
+            return self.send_json(comms.inbox(str(data.get("number") or ""),
+                                              int(data.get("limit") or 10), bool(data.get("approved"))))
         if route == "/api/comms/call":
             return self.send_json(comms.call(str(data.get("number") or ""),
                                              bool(data.get("approved"))))
+        if route == "/api/agents/execute":
+            return self.send_json(agents.execute(str(data.get("text") or ""),
+                                                  bool(data.get("approved")),
+                                                  bool(data.get("review", True))))
         if route in ("/api/agents/plan", "/api/agents/run"):
             text = str(data.get("text") or "")
             approved = bool(data.get("approved"))

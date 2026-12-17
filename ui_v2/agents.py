@@ -8,9 +8,11 @@ from __future__ import annotations
 import json
 import re
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
-from . import store
+from . import api, store
 
 AGENTS = {
     "scout": {"role": "research", "allowed": ["web", "file_read", "board"],
@@ -23,6 +25,12 @@ AGENTS = {
                  "risk": "high", "summary": "Acts on the Mac and communicates; always gated."},
 }
 
+PROMPTS = {
+    "scout": "You are a research assistant. Answer from reliable knowledge, state uncertainty, and never invent sources.",
+    "builder": "You are a careful builder. Propose concrete, testable steps and code; never claim you executed them.",
+    "critic": "You are a reviewer. Identify concrete errors, unsupported claims and missing checks in the answer you are given.",
+    "operator": "You are a macOS operator. Describe the exact actions you would take and what approval they need; never claim you performed them.",
+}
 CONSEQUENTIAL = {"computer", "comms", "shell_exec", "file_write"}
 ROUTES = {
     "scout": r"research|find|search|look up|explain| summarize|summarise|what is",
@@ -62,6 +70,45 @@ def plan(text: str, approved: bool = False) -> dict:
         steps.append({"agent": agent_id, "action": action, "allowed": allowed, "reason": reason})
     return {"request": str(text or "")[:400], "steps": steps,
             "blocked": [s for s in steps if not s["allowed"]]}
+
+
+def _ask(agent_id: str, text: str, max_tokens: int = 700) -> str:
+    system = (PROMPTS[agent_id] + " Allowed tools: " + ", ".join(AGENTS[agent_id]["allowed"])
+              + ". Be concise and honest about what you did not do.")
+    payload = {
+        "model": api.model_name(),
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
+        "stream": False,
+        "options": {"num_predict": max_tokens},
+    }
+    request = urllib.request.Request(
+        api.OLLAMA + "/api/chat", data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=180) as response:
+            data = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError):
+        return "Local model is unavailable; no answer was generated."
+    return str((data.get("message") or {}).get("content") or "")[:4000]
+
+
+def execute(text: str, approved: bool = False, review: bool = True) -> dict:
+    """Run the routed agents against the local model, then review the result."""
+    result = plan(text, approved)
+    answers = []
+    for step in result["steps"]:
+        answers.append({"agent": step["agent"], "role": AGENTS[step["agent"]]["role"],
+                        "text": _ask(step["agent"], text), "allowed": step["allowed"]})
+    if review:
+        combined = "\n\n".join(item["text"] for item in answers)[:6000]
+        answers.append({"agent": "critic", "role": "reviewer",
+                        "text": _ask("critic", "Review this draft for errors and unsupported claims:\n" + combined),
+                        "allowed": True})
+    result["answers"] = answers
+    for item in answers:
+        record({"event": "agent_answer", "agent": item["agent"],
+                "allowed": item["allowed"], "length": len(item["text"])})
+    return result
 
 
 def log_path() -> Path:

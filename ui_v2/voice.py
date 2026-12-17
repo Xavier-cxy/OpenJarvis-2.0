@@ -103,8 +103,16 @@ def clean_for_speech(text: str, lang: str | None = None) -> str:
 
 
 def sentences(text: str) -> list[str]:
-    parts = re.split(r"(?<=[.!?…])\s+|(?<=[,;:])\s+|\n+", text)
+    parts = re.split(r"(?<=[.!?…])\s+|\n+", text)
     return [part.strip() for part in parts if part.strip()][:200]
+
+
+def prosody(piece: str, rate: int, index: int = 0) -> str:
+    """Add natural micro-pauses and gentle rate variation using supported say commands."""
+    piece = re.sub(r"\[\[[^\]]*\]\]", " ", piece).strip()
+    piece = re.sub(r"(?<=[,;:])\s+", "[[slnc 110]] ", piece)
+    varied = max(120, min(260, rate + (-3 if index % 2 else 2)))
+    return f"[[rate {varied}]] {piece}".strip()
 
 
 def voice_settings(tone: str = "casual") -> dict:
@@ -180,7 +188,7 @@ def speak(text: str, voice: str | None, rate: int = 185, pause: float = 0.12,
         try:
             _current = subprocess.Popen(command, stdin=subprocess.PIPE,
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            _current.communicate(input=(piece + "\n").encode("utf-8"), timeout=120)
+            _current.communicate(input=(prosody(piece, TONE_RATE.get(tone, rate), index) + "\n").encode("utf-8"), timeout=120)
         except (OSError, subprocess.SubprocessError):
             _current = None
             return {"spoken": spoken, "stopped": True, "error": "speech output unavailable"}

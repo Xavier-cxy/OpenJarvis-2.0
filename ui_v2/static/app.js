@@ -466,6 +466,30 @@ function init() {
     fill("agent-plan-result", (result.steps || []).map((s) => row(
       s.agent + " → " + s.action, s.reason, [])));
   });
+  $("agent-execute").addEventListener("click", async () => {
+    const approved = confirm("Approve consequential actions for this team run?");
+    note("agent-plan-result", "Agents are working…");
+    const result = await post("/api/agents/execute", { text: $("agent-task").value, approved });
+    fill("agent-plan-result", (result.answers || []).map((a) => {
+      const div = document.createElement("div");
+      div.className = "row";
+      const strong = document.createElement("strong");
+      strong.textContent = a.agent + " · " + a.role;
+      const body = document.createElement("p"); body.textContent = a.text;
+      div.append(strong, body);
+      return div;
+    }));
+  });
+  $("comms-inbox").addEventListener("click", async () => {
+    const number = $("comms-recipient").value;
+    if (!number) return;
+    const approved = confirm("Allow Jarvis to read recent messages from " + number + "?");
+    const result = await post("/api/comms/inbox", { number, approved });
+    if (result.error) note("comms-note", result.error);
+    else note("comms-note", "Read " + (result.items || []).length + " recent messages.");
+    fill("comms-log", (result.items || []).map((m) => row(m.sender, m.text, [])));
+    loadComms();
+  });
   $("export-data").addEventListener("click", () => window.open("/api/settings/export"));
   $("delete-data").addEventListener("click", async () => {
     if (confirm("Delete all local Jarvis UI data? This cannot be undone.")) {

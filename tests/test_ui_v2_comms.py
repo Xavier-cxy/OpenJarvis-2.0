@@ -66,6 +66,19 @@ class CommsTests(unittest.TestCase):
         self.assertTrue(comms.authorize("+15550001", False, "message")[0])
         self.assertFalse(comms.authorize("+15559999", True, "message")[0])
 
+    def test_inbox_reads_with_approval(self):
+        comms.add_contact("+15550001", "My phone", True)
+        comms.verify("+15550001")
+        self.assertIn("error", comms.inbox("+15550001", approved=False))
+        with patch.object(comms.subprocess, "run", return_value=SimpleNamespace(
+                returncode=0, stderr=b"", stdout=b"Mom | Are you coming?\n")):
+            result = comms.inbox("+15550001", approved=True)
+        self.assertEqual(result["items"], [{"sender": "Mom", "text": "Are you coming?"}])
+        with patch.object(comms.subprocess, "run", return_value=SimpleNamespace(
+                returncode=0, stderr=b"", stdout=b"Mom | Yes\n")):
+            code = self.post("/api/comms/inbox", {"number": "+15550001", "approved": True})
+        self.assertIn("items", code)
+
     def test_message_prefix_and_logging(self):
         comms.add_contact("+15550001", "My phone", True)
         comms.verify("+15550001")

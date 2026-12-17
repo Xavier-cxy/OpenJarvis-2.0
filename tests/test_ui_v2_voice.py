@@ -40,8 +40,11 @@ class NaturalVoiceTests(unittest.TestCase):
         self.assertEqual(settings["rate"], 165)
         self.assertIn("say", settings["backends"])
 
-    def test_clause_pauses_are_finer_than_sentences(self):
-        self.assertEqual(len(voice.sentences("First, then next. Last one.")), 3)
+    def test_prosody_adds_only_supported_commands(self):
+        result = voice.prosody("First, then next.", 175, 1)
+        self.assertIn("[[slnc 110]]", result)
+        self.assertIn("[[rate 172]]", result)
+        self.assertNotIn("pitch", result)
 
 
 class BundledModelTests(unittest.TestCase):
