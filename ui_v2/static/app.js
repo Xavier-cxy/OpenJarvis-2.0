@@ -94,6 +94,7 @@ async function openChat(id) {
     return div;
   }));
   $("chat-model").value = chat.model || $("chat-model").value;
+  $("greeting").hidden = (chat.messages || []).length > 0;
   state.lastUser = [...(chat.messages || [])].reverse().find((m) => m.role === "user")?.content || "";
   state.lastReply = [...(chat.messages || [])].reverse().find((m) => m.role === "assistant")?.content || "";
 }
@@ -104,7 +105,7 @@ async function newChat() {
 async function sendMessage() {
   const text = $("draft").value.trim();
   if (!text || !state.chatId) return;
-  state.lastUser = text; $("draft").value = "";
+  state.lastUser = text; $("draft").value = ""; $("greeting").hidden = true;
   const box = document.createElement("div"); box.className = "msg assistant"; $("messages").appendChild(box);
   const response = await fetch("/api/chat/stream", {
     method: "POST", headers: { "Content-Type": "application/json" },

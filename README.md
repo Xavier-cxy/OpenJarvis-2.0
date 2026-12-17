@@ -38,7 +38,7 @@ PYTHONDONTWRITEBYTECODE=1 ~/OpenJarvis/.venv/bin/python -m unittest discover -s 
 - **Companion**: an in-browser orb and a real always-on-top desktop window (`packaging/companion_window.py`) that can drag, talk, listen and click (with approval).
 - **Text and call**: verified contacts with per-action approval; iMessage send/read and FaceTime initiation via macOS automation (no API key, $0).
 - **Agents**: four role-based agents (scout, builder, critic, operator) with explicit permission lists. "Ask the team" runs them against the local model and adds a critic review; consequential actions always require approval.
-- **UI**: a calm, high-contrast dark workspace inspired by modern assistant UIs; no proprietary assets are copied.
+- **UI**: a Grok-style monochrome chat layout — minimal left sidebar, recent chats, centered greeting and a bottom "Ask anything" composer. No proprietary assets or branding are copied.
 
 Secrets are never committed: copy `.env.example` to your local OpenJarvis `.env` and fill in your own keys.
 

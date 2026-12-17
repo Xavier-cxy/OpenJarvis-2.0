@@ -10,17 +10,20 @@
 <div class="shell">
   <aside class="sidebar" aria-label="Primary navigation">
     <div class="brand">JARVIS <span>v2</span></div>
+    <button id="new-chat" class="new-chat">+ New chat</button>
     <nav id="nav">
       <button class="nav-item is-active" data-screen="chat" aria-current="page">Chat</button>
+      <button class="nav-item" data-screen="search">Search <span class="kbd">⌘K</span></button>
       <button class="nav-item" data-screen="tasks">Tasks</button>
       <button class="nav-item" data-screen="projects">Projects</button>
-      <button class="nav-item" data-screen="search">Search <span class="kbd">⌘K</span></button>
       <button class="nav-item" data-screen="explore">Explore</button>
       <button class="nav-item" data-screen="artifacts">Artifacts</button>
       <button class="nav-item" data-screen="plugins">Plugins</button>
       <button class="nav-item" data-screen="models">Models</button>
       <button class="nav-item" data-screen="settings">Settings</button>
     </nav>
+    <div class="history-label">Recent</div>
+    <div class="list" id="chat-list"></div>
     <div class="sidebar-foot">Local shell <span class="dot"></span> $0</div>
   </aside>
 
@@ -48,24 +51,24 @@
 
     <main id="workspace">
       <section class="screen" id="screen-chat">
-        <div class="columns">
-          <div class="list" id="chat-list"></div>
-          <div class="panel">
-            <div class="panel-head"><h1>Chat</h1><button id="new-chat" class="toggle">New chat</button></div>
-            <div id="messages" class="messages"></div>
-            <div class="composer">
-              <textarea id="draft" rows="3" aria-label="Message"></textarea>
-              <div class="composer-actions">
-                <button id="send" class="primary">Send</button>
-                <button id="stop-reply" class="toggle">Stop reply</button>
-                <button id="regenerate" class="toggle">Regenerate</button>
-                <button id="attach" class="toggle">Attach</button>
-                <input id="file-input" type="file" hidden>
-                <button id="voice" class="toggle">Voice</button>
-                <select id="chat-model" aria-label="Chat model"></select>
-              </div>
-              <p id="chat-note" class="note"></p>
+        <div class="chat-column">
+          <div class="greeting" id="greeting">
+            <h1>What's on your mind?</h1>
+            <p>Jarvis runs on this Mac. Ask anything.</p>
+          </div>
+          <div id="messages" class="messages"></div>
+          <div class="composer">
+            <textarea id="draft" rows="2" placeholder="Ask anything" aria-label="Message"></textarea>
+            <div class="composer-actions">
+              <button id="attach" class="icon-button" title="Attach a file">+</button>
+              <input id="file-input" type="file" hidden>
+              <button id="voice" class="icon-button" title="Voice input">Voice</button>
+              <button id="send" class="primary">Send</button>
+              <button id="stop-reply" class="ghost">Stop reply</button>
+              <button id="regenerate" class="ghost">Regenerate</button>
+              <select id="chat-model" aria-label="Chat model"></select>
             </div>
+            <p id="chat-note" class="note"></p>
           </div>
         </div>
       </section>
