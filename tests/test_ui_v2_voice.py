@@ -31,6 +31,19 @@ class FakeProc:
         pass
 
 
+class NaturalVoiceTests(unittest.TestCase):
+    def test_backends_and_settings(self):
+        from ui_v2 import tts
+        self.assertIn("say", tts.backends())
+        self.assertEqual(tts.configured(), "say")
+        settings = voice.voice_settings("teacher")
+        self.assertEqual(settings["rate"], 165)
+        self.assertIn("say", settings["backends"])
+
+    def test_clause_pauses_are_finer_than_sentences(self):
+        self.assertEqual(len(voice.sentences("First, then next. Last one.")), 3)
+
+
 class BundledModelTests(unittest.TestCase):
     def test_bundled_model_is_used(self):
         from integrations import mac_whisper

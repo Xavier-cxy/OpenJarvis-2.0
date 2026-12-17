@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from . import store
+from . import store, tts
 
 HOME = Path.home()
 ONES_EN = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
@@ -28,6 +28,7 @@ TONE_PROMPTS = {
     "work": "Plan before acting, state assumptions, request approval before consequential steps, and report what actually happened. If asked, say you are an AI, not a person.",
 }
 _current: subprocess.Popen | None = None
+TONE_RATE = {"casual": 178, "professional": 172, "teacher": 165, "concise": 188, "work": 174}
 
 
 def voice_stop_path() -> Path:
@@ -102,8 +103,17 @@ def clean_for_speech(text: str, lang: str | None = None) -> str:
 
 
 def sentences(text: str) -> list[str]:
-    parts = re.split(r"(?<=[.!?…])\s+|\n+", text)
+    parts = re.split(r"(?<=[.!?…])\s+|(?<=[,;:])\s+|\n+", text)
     return [part.strip() for part in parts if part.strip()][:200]
+
+
+def voice_settings(tone: str = "casual") -> dict:
+    return {
+        "backends": tts.backends(),
+        "backend": tts.configured(),
+        "neural": tts.neural_available(),
+        "rate": TONE_RATE.get(tone, 178),
+    }
 
 
 def available_voices() -> list[str]:
@@ -152,7 +162,7 @@ def resume() -> bool:
 
 
 def speak(text: str, voice: str | None, rate: int = 185, pause: float = 0.12,
-          cancelled: Callable[[], bool] | None = None) -> dict:
+          cancelled: Callable[[], bool] | None = None, tone: str = "") -> dict:
     global _current
     if cancelled is None:
         cancelled = lambda: voice_stop_path().exists()
@@ -162,7 +172,7 @@ def speak(text: str, voice: str | None, rate: int = 185, pause: float = 0.12,
     command = ["/usr/bin/say"]
     if voice:
         command += ["-v", voice]
-    command += ["-r", str(rate), "-f", "-"]
+    command += ["-r", str(TONE_RATE.get(tone, rate)), "-f", "-"]
     spoken: list[str] = []
     for index, piece in enumerate(pieces):
         if cancelled():

@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import api, comms, computer, models, store, voice
+from . import agents, api, comms, companion, computer, models, store, voice
 
 ROOT = Path(__file__).resolve().parent
 WORKSPACE = ROOT.parent
@@ -211,7 +211,12 @@ class Handler(BaseHTTPRequestHandler):
                 "tone": settings.get("tone", "casual"), "tone_auto": not settings.get("tone_override", False),
                 "speaking": voice._current is not None,
                 "stopped": voice.voice_stop_path().exists(),
+                "settings": voice.voice_settings(settings.get("tone", "casual")),
             })
+        if route == "/api/agents":
+            return self.send_json({"items": agents.catalog()})
+        if route == "/api/companion":
+            return self.send_json(companion.info())
         if route == "/api/voice/clips":
             return self.send_json({"items": voice.clips()})
         if route == "/api/voice/report":
@@ -333,12 +338,26 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/comms/call":
             return self.send_json(comms.call(str(data.get("number") or ""),
                                              bool(data.get("approved"))))
+        if route in ("/api/agents/plan", "/api/agents/run"):
+            text = str(data.get("text") or "")
+            approved = bool(data.get("approved"))
+            return self.send_json(agents.plan(text, approved) if route.endswith("plan") else agents.run(text, approved))
+        if route == "/api/companion/toggle":
+            return self.send_json(companion.toggle(bool(data.get("enabled"))))
+        if route == "/api/companion/move":
+            return self.send_json(companion.move(float(data.get("x") or 0), float(data.get("y") or 0)))
+        if route == "/api/companion/click":
+            return self.send_json(companion.click(float(data.get("x") or 0), float(data.get("y") or 0),
+                                                  bool(data.get("approved"))))
+        if route == "/api/companion/talk":
+            return self.send_json(companion.talk(str(data.get("text") or ""),
+                                                 str(data.get("tone") or "casual")))
         if route == "/api/voice/preview":
             text = str(data.get("text") or "")[:4000]
             settings = store.settings()
             selected = voice.choose_voice(text, str(data.get("tone") or settings.get("tone", "casual")),
                                           str(data.get("voice") or settings.get("voice", "")))
-            return self.send_json(voice.speak(text, selected))
+            return self.send_json(voice.speak(text, selected, tone=store.settings().get("tone", "casual")))
         if route == "/api/voice/stop":
             return self.send_json({"stopped": voice.stop()})
         if route == "/api/voice/resume":

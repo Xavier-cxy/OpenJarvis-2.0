@@ -171,6 +171,40 @@ class ScreenTests(unittest.TestCase):
             _, data = self.json_post("/api/transcribe", {"audio": audio})
         self.assertEqual(data["text"], "hello")
 
+    def test_agents_route_and_permissions(self):
+        from ui_v2 import agents
+        self.assertIn("builder", agents.route("build me a 3d castle"))
+        self.assertIn("operator", agents.route("send a text"))
+        self.assertFalse(agents.authorize("scout", "shell_exec", True)[0])
+        self.assertFalse(agents.authorize("operator", "comms", False)[0])
+        self.assertTrue(agents.authorize("operator", "comms", True)[0])
+        code, data = self.get("/api/agents")
+        self.assertEqual(code, 200)
+        self.assertEqual(len(data["items"]), 4)
+        code, data = self.json_post("/api/agents/run", {"text": "click the button"})
+        self.assertEqual(code, 200)
+        self.assertTrue(data["blocked"])
+
+    def test_companion_toggle_move_and_talk(self):
+        code, data = self.get("/api/companion")
+        self.assertEqual(code, 200)
+        self.assertFalse(data["state"]["enabled"])
+        code, data = self.json_post("/api/companion/toggle", {"enabled": True})
+        self.assertEqual(code, 200)
+        self.assertTrue(data["enabled"])
+        code, data = self.json_post("/api/companion/move", {"x": 0.5, "y": 0.4})
+        self.assertEqual(code, 200)
+        self.assertEqual(data["x"], 0.5)
+        with patch("ui_v2.voice.speak", return_value={"spoken": ["hello"]}):
+            code, data = self.json_post("/api/companion/talk", {"text": "hello"})
+        self.assertEqual(code, 200)
+        self.assertEqual(data["mode"], "speaking")
+
+    def test_companion_click_requires_approval(self):
+        code, data = self.json_post("/api/companion/click", {"x": 0.2, "y": 0.3, "approved": False})
+        self.assertEqual(code, 200)
+        self.assertFalse(data["click"]["done"])
+
     def test_js_is_balanced_and_wires_buttons(self):
         html = (server.STATIC / "index.html").read_text(encoding="utf-8")
         js = (server.STATIC / "app.js").read_text(encoding="utf-8")

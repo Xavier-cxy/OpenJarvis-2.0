@@ -32,6 +32,14 @@ python3 jarvis_mac.py centre          # desktop Command Centre -> http://127.0.0
 PYTHONDONTWRITEBYTECODE=1 ~/OpenJarvis/.venv/bin/python -m unittest discover -s tests -v
 ```
 
+### What's included
+
+- **Natural voice**: sentence/clause pacing and tone-based rate, with an optional local neural backend (`JARVIS_TTS=piper` plus `JARVIS_PIPER_MODEL`). macOS `say` remains the default; no cloud speech service.
+- **Companion**: a small on-screen assistant you can drag around to point, click (with approval), speak the last reply, and listen through the microphone.
+- **Text and call**: verified contacts with per-action approval; iMessage sending and FaceTime initiation via macOS automation (no API key, $0).
+- **Agents**: four role-based agents (scout, builder, critic, operator) with explicit permission lists; consequential actions always require approval.
+- **UI**: a calm, high-contrast dark workspace inspired by modern assistant UIs; no proprietary assets are copied.
+
 Secrets are never committed: copy `.env.example` to your local OpenJarvis `.env` and fill in your own keys.
 
 ## Credits and licence

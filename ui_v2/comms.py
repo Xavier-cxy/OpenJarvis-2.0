@@ -156,7 +156,7 @@ def options() -> list[dict]:
         {"name": "Messages (iMessage)", "cost": "$0 for iMessage; SMS may use your carrier plan",
          "limits": "Recipient must be a Messages buddy; requires Automation permission",
          "credentials": "Signed in to Messages; no API key", "implemented": True},
-        {"name": "FaceTime audio", "cost": "$0", "limits": " initiates via facetime: URL; you confirm in FaceTime",
+        {"name": "FaceTime audio", "cost": "$0", "limits": "Initiates via facetime: URL; you confirm in FaceTime",
          "credentials": "Signed in to FaceTime", "implemented": True},
         {"name": "Twilio trial", "cost": "Free 30-day trial: 100 SMS, 75 voice minutes",
          "limits": "Verified recipients only, max 5; custom message bodies not allowed; 50 SMS/day",

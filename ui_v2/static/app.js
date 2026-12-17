@@ -1,6 +1,6 @@
 const state = {
   chatId: "", project: "", artifact: "", searchType: "all", theme: localStorage.getItem("jarvis-theme") || "dark",
-  stopped: false, workMode: false, effort: "balanced", details: false, lastUser: "",
+  stopped: false, workMode: false, effort: "balanced", details: false, lastUser: "", lastReply: "",
 };
 const $ = (id) => document.getElementById(id);
 
@@ -95,6 +95,7 @@ async function openChat(id) {
   }));
   $("chat-model").value = chat.model || $("chat-model").value;
   state.lastUser = [...(chat.messages || [])].reverse().find((m) => m.role === "user")?.content || "";
+  state.lastReply = [...(chat.messages || [])].reverse().find((m) => m.role === "assistant")?.content || "";
 }
 async function newChat() {
   const item = (await post("/api/chats", { title: "New chat", model: $("chat-model").value })).item;
@@ -123,6 +124,7 @@ async function sendMessage() {
     }
     buffer = buffer.split("\n\n").pop();
   }
+  state.lastReply = box.textContent;
   await loadChats(); await openChat(state.chatId);
 }
 async function regenerate() {
@@ -273,6 +275,12 @@ async function approvalFor(number) {
   return confirm("Approve this outbound action to " + number + "? Jarvis contacts nobody by default.");
 }
 
+async function loadAgents() {
+  const data = await get("/api/agents");
+  fill("agent-list", (data.items || []).map((a) => row(
+    a.id + " · " + a.role + " · " + a.risk, a.summary + " Allowed: " + a.allowed.join(", "), [])));
+}
+
 async function loadSettings() {
   const data = await get("/api/settings");
   $("tone-select").value = data.tone || "casual";
@@ -282,12 +290,58 @@ async function loadSettings() {
   note("key-names", "Keys in Keychain: " + ((data.keys || []).join(", ") || "none"));
   await loadVoice();
   await loadComms();
+  await loadAgents();
 }
 
 function applyTheme() {
   document.documentElement.dataset.theme = state.theme;
   $("theme").textContent = state.theme === "dark" ? "Light theme" : "Dark theme";
 }
+let companionRecorder = null;
+
+async function loadCompanion() {
+  const data = await get("/api/companion");
+  const s = data.state || {};
+  $("companion").hidden = !s.enabled;
+  $("companion-toggle").setAttribute("aria-pressed", String(!!s.enabled));
+  $("companion").classList.toggle("speaking", s.mode === "speaking");
+  $("companion").classList.toggle("clicking", s.mode === "clicking");
+  $("companion").style.right = Math.round((1 - (s.x ?? 0.86)) * 100) + "vw";
+  $("companion").style.top = Math.round((s.y ?? 0.14) * 100) + "vh";
+  note("companion-note", s.label || "");
+  if (!data.mouse_ready) note("companion-note", "Mouse helper is not compiled; click is unavailable.");
+}
+
+async function companionListen() {
+  if (companionRecorder && companionRecorder.state === "recording") {
+    companionRecorder.stop();
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    note("companion-note", "Microphone access is unavailable in this browser.");
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    companionRecorder = new MediaRecorder(stream);
+    const chunks = [];
+    companionRecorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    companionRecorder.onstop = async () => {
+      const bytes = new Uint8Array(await new Blob(chunks, { type: "audio/wav" }).arrayBuffer());
+      let binary = "";
+      for (const b of bytes) binary += String.fromCharCode(b);
+      const result = await post("/api/transcribe", { audio: btoa(binary) });
+      note("companion-note", result.text || result.error || "No speech detected.");
+      if (result.text) $("draft").value = result.text;
+      stream.getTracks().forEach((t) => t.stop());
+    };
+    companionRecorder.start();
+    note("companion-note", "Listening… click again to stop.");
+  } catch (error) {
+    note("companion-note", "Microphone permission was denied.");
+  }
+}
+
 function init() {
   applyTheme(); refresh();
   document.querySelectorAll(".nav-item").forEach((item) => item.addEventListener("click", () => screen(item.dataset.screen)));
@@ -401,12 +455,60 @@ function init() {
     note("comms-note", result.started ? "FaceTime opened; confirm in FaceTime." : (result.error || "Call blocked."));
     loadComms();
   });
+  $("agent-plan").addEventListener("click", async () => {
+    const result = await post("/api/agents/plan", { text: $("agent-task").value });
+    fill("agent-plan-result", (result.steps || []).map((s) => row(
+      s.agent + " → " + s.action, s.reason, [])));
+  });
+  $("agent-run").addEventListener("click", async () => {
+    const approved = confirm("Approve consequential actions for this agent run?");
+    const result = await post("/api/agents/run", { text: $("agent-task").value, approved });
+    fill("agent-plan-result", (result.steps || []).map((s) => row(
+      s.agent + " → " + s.action, s.reason, [])));
+  });
   $("export-data").addEventListener("click", () => window.open("/api/settings/export"));
   $("delete-data").addEventListener("click", async () => {
     if (confirm("Delete all local Jarvis UI data? This cannot be undone.")) {
       await post("/api/settings/delete", { confirm: true }); refresh();
     }
   });
+  $("companion-toggle").addEventListener("click", async () => {
+    const enabled = $("companion-toggle").getAttribute("aria-pressed") !== "true";
+    await post("/api/companion/toggle", { enabled });
+    loadCompanion();
+  });
+  $("companion-close").addEventListener("click", async () => {
+    await post("/api/companion/toggle", { enabled: false });
+    loadCompanion();
+  });
+  $("companion-orb").addEventListener("pointerdown", (e) => {
+    const orb = e.currentTarget;
+    orb.setPointerCapture(e.pointerId);
+    const move = async (event) => {
+      await post("/api/companion/move", {
+        x: 1 - event.clientX / window.innerWidth, y: event.clientY / window.innerHeight,
+      });
+      loadCompanion();
+    };
+    orb.addEventListener("pointermove", move);
+    orb.addEventListener("pointerup", () => orb.removeEventListener("pointermove", move), { once: true });
+  });
+  $("companion-talk").addEventListener("click", async () => {
+    if (!state.lastReply) { note("companion-note", "No reply to speak yet."); return; }
+    await post("/api/companion/talk", { text: state.lastReply, tone: state.effort === "high" ? "professional" : "casual" });
+    loadCompanion();
+  });
+  $("companion-listen").addEventListener("click", companionListen);
+  $("companion-click").addEventListener("click", async () => {
+    const box = $("companion").getBoundingClientRect();
+    const x = (box.left + box.width / 2) / window.innerWidth;
+    const y = (box.top + box.height / 2) / window.innerHeight;
+    const approved = confirm("Let the companion click at this screen position?");
+    const result = await post("/api/companion/click", { x, y, approved });
+    note("companion-note", result.click?.error || (result.click?.done ? "Clicked." : "Click blocked."));
+    loadCompanion();
+  });
   screen("chat");
+  loadCompanion();
 }
 init();

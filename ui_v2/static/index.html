@@ -41,6 +41,7 @@
       <span class="status" id="model-status">Providers: checking</span>
       <button id="toggle-details" class="toggle" aria-pressed="false">Details</button>
       <button id="theme" class="toggle">Light theme</button>
+      <button id="companion-toggle" class="toggle" aria-pressed="false">Companion</button>
       <button id="stop" class="danger">Emergency stop</button>
       <button id="resume" class="toggle" hidden>Resume</button>
     </header>
@@ -165,6 +166,13 @@
             <p class="note" id="comms-note"></p>
             <div id="comms-log" class="list"></div>
           </div>
+          <div class="panel"><h2>Agents</h2>
+            <p class="note">Role-based agents with explicit permissions. Consequential actions always ask first.</p>
+            <div id="agent-list" class="list"></div>
+            <label class="field">Task<input id="agent-task" aria-label="Agent task"></label>
+            <div class="composer-actions"><button id="agent-plan" class="toggle">Plan</button><button id="agent-run" class="toggle">Run with approval</button></div>
+            <div id="agent-plan-result" class="list"></div>
+          </div>
           <div class="panel"><h2>Data</h2>
             <button id="export-data" class="toggle">Export my data</button>
             <button id="delete-data" class="danger">Delete my data</button>
@@ -173,6 +181,17 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <div id="companion" class="companion" hidden>
+    <div class="companion-orb" id="companion-orb" title="Drag me">J</div>
+    <div class="companion-bar">
+      <button id="companion-talk" title="Speak the last reply">Talk</button>
+      <button id="companion-listen" title="Listen through the microphone">Listen</button>
+      <button id="companion-click" title="Click where the companion sits (needs approval)">Click</button>
+      <button id="companion-close" title="Hide companion">×</button>
+    </div>
+    <p id="companion-note" class="note"></p>
   </div>
 
   <aside class="details" id="details" aria-label="Details and activity" hidden>
